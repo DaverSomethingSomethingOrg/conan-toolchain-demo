@@ -31,6 +31,12 @@ on:
         options:
           - "http://nexus.homelab/repository/conan-homelab/"
           - "undefined"
+      runner_selection-aarch64:
+        type: string
+        default: linux-aarch64
+      runner_selection-x86_64:
+        type: string
+        default: linux-x86_64
       ubuntu-aarch64-enabled:
         type: boolean
         default: false
