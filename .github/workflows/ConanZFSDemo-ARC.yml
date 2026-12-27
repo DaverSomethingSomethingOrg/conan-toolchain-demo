@@ -60,18 +60,22 @@ jobs:
           - is_enabled: ${{ inputs.almalinux-aarch64-enabled }}
             runner_selection: ${{ inputs.runner_selection-aarch64 }}
             container_image: "nexus.homelab/conan-build-almalinux:aarch64-latest"
+            container_options: "--platform linux/arm64"
             conan_deployer: 'rpm_deployer'
           - is_enabled: ${{ inputs.almalinux-x86_64-enabled }}
             runner_selection: ${{ inputs.runner_selection-x86_64 }}
             container_image: "nexus.homelab/conan-build-almalinux:x86_64-latest"
+            container_options: "--platform linux/amd64"
             conan_deployer: 'rpm_deployer'
           - is_enabled: ${{ inputs.ubuntu-aarch64-enabled }}
             runner_selection: ${{ inputs.runner_selection-aarch64 }}
             container_image: "nexus.homelab/conan-build-ubuntu:aarch64-latest"
+            container_options: "--platform linux/arm64"
             conan_deployer: 'deb_deployer'
           - is_enabled: ${{ inputs.ubuntu-x86_64-enabled }}
             runner_selection: ${{ inputs.runner_selection-x86_64 }}
             container_image: "nexus.homelab/conan-build-ubuntu:x86_64-latest"
+            container_options: "--platform linux/amd64"
             conan_deployer: 'deb_deployer'
     uses: DaverSomethingSomethingOrg/conan-github-workflows/.github/workflows/conan-toolchain.yml@main
     secrets: inherit
@@ -79,6 +83,7 @@ jobs:
       is_enabled: ${{ matrix.is_enabled }}
       runner_selection: ${{ matrix.runner_selection }}
       container_image: ${{ matrix.container_image }}
+      container_options: ${{ matrix.container_options }}
       conan_home: "/CONAN_HOME"
       component_subdirectory: "${{ inputs.component_subdirectory }}"
       conan_local_recipes: "conan-center-index"
