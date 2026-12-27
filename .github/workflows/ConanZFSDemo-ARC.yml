@@ -1,7 +1,7 @@
 ######################################################################
 # ConanZFSDemo-ARC.yml
 #
-# Copyright © 2025 David L. Armstrong
+# Copyright © 2025-2026 David L. Armstrong
 #
 # This workflow calls the conan-singlePlatform.yml workflow using a
 # OpenZFS clone PVC provided by the runner Pod spec for our Conan Cache
@@ -38,7 +38,7 @@ jobs:
     secrets: inherit
     with:
       conan_home: "/CONAN_HOME"
-      runner_selection: 'linux-x86-64'
+      runner_selection: 'linux-x86_64'
       component_subdirectory: "${{ inputs.component_subdirectory }}"
       conan_local_recipes: "conan-center-index"
       conan_local_repo: "${{ inputs.conan_local_repo }}"

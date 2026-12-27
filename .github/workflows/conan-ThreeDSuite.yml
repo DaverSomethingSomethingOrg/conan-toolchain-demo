@@ -1,7 +1,7 @@
 ######################################################################
 # conan-ThreeDSuite.yml
 #
-# Copyright © 2025 David L. Armstrong
+# Copyright © 2025-2026 David L. Armstrong
 #
 # This workflow calls the conan-multiPlatformToolchain.yml workflow
 # for our demo toolchain.
@@ -20,7 +20,7 @@ on:
         default: linux-aarch64
       runner_selection-x86_64:
         type: string
-        default: linux-x86-64
+        default: linux-x86_64
       conan_recipe_remote:
         type: string
         default: "./demos/ThreeDSuite/conan-center-local"

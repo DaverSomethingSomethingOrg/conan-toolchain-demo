@@ -1,0 +1,227 @@
+######################################################################
+# gcc15-singlePlatform.yml
+#
+# Copyright © 2025-2026 David L. Armstrong
+#
+# This workflow executes the end-to-end bootstrap process for a single
+# platform.
+# 
+# - Generate conan-base and conan-bootstrap container images
+# - toolchain phase1 - binutils
+# - toolchain phase2 - gcc, make, cmake, etc.
+# - toolchain phase3 - gcc, binutils, make, cmake, etc.
+# - Generate conan-build and conan-docker-buile container images
+#
+# For more information see:
+# - https://github.com/DaverSomethingSomethingOrg/conan-github-workflows
+#
+
+name: Demo MultiPhase GCC Compiler Bootstrap Build
+on:
+  workflow_call:
+    inputs:
+      is_enabled:
+        type: boolean
+        default: false
+      runner_selection:
+        type: string
+        default: linux-x86_64
+      conan_center_proxy:
+        type: string
+      conan_local_recipes:
+        type: string
+        default: "conan-center-index"
+      conan_local_repo:
+        type: string
+        default: "http://nexus.homelab/repository/conan-homelab/"
+      conan_deployer:
+        type: string
+        default: 'deb_deployer'
+      toolchain_prefix:
+        type: string
+        default: "/opt/gcc15-toolchain"
+      package_prefix:
+        type: string
+        required: false
+      os_name:
+        type: string
+        default: ubuntu
+      arch:
+        type: string
+        default: x86_64
+
+######################################################################
+# Full GCC15 single platform workflow
+#
+jobs:
+  conan-base:
+    needs: conan-base
+    uses: DaverSomethingSomethingOrg/conan-github-workflows/.github/workflows/docker-singlePlatform.yml@main
+    with:
+      is_enabled: ${{ inputs.is_enabled }}
+      runner_selection: ${{ inputs.runner_selection }}
+      build_target: 'conan-base'
+      image_tag: "nexus.homelab/conan-base-${{ inputs.os_name }}:i${{ inputs.arch }}-latest"
+      docker_context: "demos/gcc-toolchain/conan-build-container/src/${{ inputs.os_name }}"
+      toolchain_prefix: ${{ inputs.toolchain_prefix }}
+      package_prefix: ${{ inputs.package_prefix }}
+      container_registry: ${{ vars.NEXUS_REGISTRY }}
+      container_username: ${{ vars.NEXUS_CI_USER }}
+      container_push: true
+      python_requirements: "demos/gcc-toolchain/conan-build-container/src/requirements.txt"
+    secrets:
+      container_password: ${{ secrets.NEXUS_CI_PASSWORD }}
+      install_keyring: ${{ secrets.NEXUS_APT_KEYRING }}
+      install_ca: ${{ secrets.NEXUS_INTERNAL_CA }}
+
+  conan-bootstrap:
+    needs: conan-base
+    uses: DaverSomethingSomethingOrg/conan-github-workflows/.github/workflows/docker-singlePlatform.yml@main
+    with:
+      is_enabled: ${{ inputs.is_enabled }}
+      runner_selection: ${{ inputs.runner_selection }}
+      build_target: 'conan-bootstrap'
+      image_tag: "nexus.homelab/conan-bootstrap-${{ inputs.os_name }}:i${{ inputs.arch }}-latest"
+      docker_context: "demos/gcc-toolchain/conan-build-container/src/${{ inputs.os_name }}"
+      toolchain_prefix: ${{ inputs.toolchain_prefix }}
+      package_prefix: ${{ inputs.package_prefix }}
+      container_registry: ${{ vars.NEXUS_REGISTRY }}
+      container_username: ${{ vars.NEXUS_CI_USER }}
+      container_push: true
+      python_requirements: "demos/gcc-toolchain/conan-build-container/src/requirements.txt"
+    secrets:
+      container_password: ${{ secrets.NEXUS_CI_PASSWORD }}
+      install_keyring: ${{ secrets.NEXUS_APT_KEYRING }}
+      install_ca: ${{ secrets.NEXUS_INTERNAL_CA }}
+
+
+  toolchain_phase1:
+    uses: DaverSomethingSomethingOrg/conan-github-workflows/.github/workflows/conan-toolchain.yml@main
+    secrets: inherit
+    with:
+      is_enabled: ${{ inputs.is_enabled }}
+      runner_selection: ${{ inputs.runner_selection }}
+      component_subdirectory: "demos/gcc15-toolchain/phase1"
+      save_cache_key: "gcc15_toolchain_phase1-${{ github.run_id }}/${{ inputs.os_name }}-${{ inputs.os_arch }}"
+      cache_package_paths: ${{ matrix.cache_package_paths }}
+      conan_local_recipes: ${{ inputs.conan_local_recipes }}
+      conan_local_repo: ${{ inputs.conan_local_repo }}
+      conan_center_proxy: ${{ inputs.conan_center_proxy }}
+      toolchain_prefix: ${{ inputs.toolchain_prefix }}
+      container_image: "nexus.homelab/conan-bootstrap-${{ inputs.os_name }}:i${{ inputs.arch }}-latest"
+      conan_deployer: ${{ inputs.conan_deployer }}
+      upload_packages: false
+
+  toolchain_phase2:
+    uses: DaverSomethingSomethingOrg/conan-github-workflows/.github/workflows/conan-toolchain.yml@main
+    secrets: inherit
+    with:
+      is_enabled: ${{ inputs.is_enabled }}
+      runner_selection: ${{ inputs.runner_selection }}
+      restore_cache_key: "gcc15_toolchain_phase1-${{ github.run_id }}/${{ inputs.os_name }}-${{ inputs.os_arch }}"
+      save_cache_key: "gcc15_toolchain_phase2-${{ github.run_id }}/${{ inputs.os_name }}-${{ inputs.os_arch }}"
+      container_image: "nexus.homelab/conan-bootstrap-${{ inputs.os_name }}:i${{ inputs.arch }}-latest"
+      upload_packages: false
+
+  toolchain_phase3:
+    uses: DaverSomethingSomethingOrg/conan-github-workflows/.github/workflows/conan-toolchain.yml@main
+    secrets: inherit
+    with:
+      is_enabled: ${{ inputs.is_enabled }}
+      runner_selection: ${{ inputs.runner_selection }}
+      restore_cache_key: "gcc15_toolchain_phase2-${{ github.run_id }}/${{ inputs.os_name }}-${{ inputs.os_arch }}"
+      save_cache_key: "gcc15_toolchain_phase3-${{ github.run_id }}/${{ inputs.os_name }}-${{ inputs.os_arch }}"
+      container_image: "nexus.homelab/conan-base-${{ inputs.os_name }}:i${{ inputs.arch }}-latest"
+      upload_packages: true
+
+  conan-build:
+    needs: conan-base
+    uses: DaverSomethingSomethingOrg/conan-github-workflows/.github/workflows/docker-singlePlatform.yml@main
+    with:
+      is_enabled: ${{ inputs.is_enabled }}
+      runner_selection: ${{ inputs.runner_selection }}
+      build_target: 'conan-build'
+      image_tag: "nexus.homelab/conan-build-${{ inputs.os_name }}:i${{ inputs.arch }}-latest"
+      docker_context: "demos/gcc-toolchain/conan-build-container/src/${{ inputs.os_name }}"
+      toolchain_prefix: ${{ inputs.toolchain_prefix }}
+      package_prefix: ${{ inputs.package_prefix }}
+      container_registry: ${{ vars.NEXUS_REGISTRY }}
+      container_username: ${{ vars.NEXUS_CI_USER }}
+      container_push: true
+      python_requirements: "demos/gcc-toolchain/conan-build-container/src/requirements.txt"
+    secrets:
+      container_password: ${{ secrets.NEXUS_CI_PASSWORD }}
+      install_keyring: ${{ secrets.NEXUS_APT_KEYRING }}
+      install_ca: ${{ secrets.NEXUS_INTERNAL_CA }}
+
+  conan-docker-build:
+    needs: conan-base
+    uses: DaverSomethingSomethingOrg/conan-github-workflows/.github/workflows/docker-singlePlatform.yml@main
+    with:
+      is_enabled: ${{ inputs.is_enabled }}
+      runner_selection: ${{ inputs.runner_selection }}
+      build_target: 'conan-docker-build'
+      image_tag: "nexus.homelab/conan-docker-build-${{ inputs.os_name }}:i${{ inputs.arch }}-latest"
+      docker_context: "demos/gcc-toolchain/conan-build-container/src/${{ inputs.os_name }}"
+      toolchain_prefix: ${{ inputs.toolchain_prefix }}
+      package_prefix: ${{ inputs.package_prefix }}
+      container_registry: ${{ vars.NEXUS_REGISTRY }}
+      container_username: ${{ vars.NEXUS_CI_USER }}
+      container_push: true
+      python_requirements: "demos/gcc-toolchain/conan-build-container/src/requirements.txt"
+    secrets:
+      container_password: ${{ secrets.NEXUS_CI_PASSWORD }}
+      install_keyring: ${{ secrets.NEXUS_APT_KEYRING }}
+      install_ca: ${{ secrets.NEXUS_INTERNAL_CA }}
+
+######################################################################
+######################################################################
+######################################################################
+
+
+######################################################################
+######################################################################
+######################################################################
+
+#  toolchain_phase1:
+#    uses: DaverSomethingSomethingOrg/conan-github-workflows/.github/workflows/conan-multiPlatformToolchain.yml@main
+#    secrets: inherit
+#    needs: bootstrap_container_image
+#    with:
+#      component_subdirectory: "demos/gcc-toolchain/phase1"
+#      save_cache_prefix: "toolchain_phase1-${{ github.run_id }}"
+#      conan_center_proxy: ${{ inputs.conan_center_proxy }}
+#      conan_local_repo: ${{ inputs.conan_local_repo }}
+#      conan_local_recipes: ${{ inputs.conan_local_recipes }}
+#      toolchain_prefix: ${{ inputs.toolchain_prefix }}
+#
+#  toolchain_phase2:
+#    uses: DaverSomethingSomethingOrg/conan-github-workflows/.github/workflows/conan-multiPlatformToolchain.yml@main
+#    secrets: inherit
+#    needs: toolchain_phase1
+#    with:
+#      component_subdirectory: "demos/gcc-toolchain/phase2"
+#      restore_cache_prefix: "toolchain_phase1-${{ github.run_id }}"
+#      save_cache_prefix: "toolchain_phase2-${{ github.run_id }}"
+#      runner_selection-aarch64: ${{ inputs.runner_selection-aarch64 }}
+#      runner_selection-x86_64: ${{ inputs.runner_selection-x86_64 }}
+#      conan_center_proxy: ${{ inputs.conan_center_proxy }}
+#      conan_local_repo: ${{ inputs.conan_local_repo }}
+#      conan_local_recipes: ${{ inputs.conan_local_recipes }}
+#      toolchain_prefix: ${{ inputs.toolchain_prefix }}
+#
+#  toolchain_phase3:
+#    uses: DaverSomethingSomethingOrg/conan-github-workflows/.github/workflows/conan-multiPlatformToolchain.yml@main
+#    secrets: inherit
+#    needs: toolchain_phase2
+#    with:
+#      upload_packages: true
+#      component_subdirectory: "demos/gcc-toolchain/phase3"
+#      restore_cache_prefix: "toolchain_phase2-${{ github.run_id }}"
+#      save_cache_prefix: "toolchain_phase3-${{ github.run_id }}"
+#      runner_selection-aarch64: ${{ inputs.runner_selection-aarch64 }}
+#      runner_selection-x86_64: ${{ inputs.runner_selection-x86_64 }}
+#      conan_center_proxy: ${{ inputs.conan_center_proxy }}
+#      conan_local_repo: ${{ inputs.conan_local_repo }}
+#      conan_local_recipes: ${{ inputs.conan_local_recipes }}
+#      toolchain_prefix: ${{ inputs.toolchain_prefix }}

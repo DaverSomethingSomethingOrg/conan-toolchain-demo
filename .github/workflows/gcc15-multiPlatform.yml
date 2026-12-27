@@ -1,0 +1,89 @@
+######################################################################
+# gcc15-multiPlatform.yml
+#
+# Copyright © 2025-2026 David L. Armstrong
+#
+# This workflow calls the `gcc15-singlePlatform.yml` workflow
+# for our demo toolchain.
+#
+# For more information see:
+# - https://github.com/DaverSomethingSomethingOrg/conan-github-workflows
+#
+
+name: Demo MultiPhase GCC Compiler Bootstrap Build
+on:
+  workflow_dispatch:
+    inputs:
+      runner_selection-aarch64:
+        type: string
+        default: linux-aarch64
+      runner_selection-x86_64:
+        type: string
+        default: linux-x86_64
+      conan_center_proxy:
+        type: string
+      conan_local_recipes:
+        type: string
+        default: "conan-center-index"
+      conan_local_repo:
+        type: string
+        default: "http://nexus.homelab/repository/conan-homelab/"
+      toolchain_prefix:
+        type: string
+        default: "/opt/gcc15-toolchain"
+      ubuntu-aarch64-enabled:
+        type: boolean
+        default: false
+      ubuntu-x86_64-enabled:
+        type: boolean
+        default: false
+      almalinux-aarch64-enabled:
+        type: boolean
+        default: false
+      almalinux-x86_64-enabled:
+        type: boolean
+        default: false
+
+jobs:
+  gcc15-multiPlatform:
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - os_name: 'almalinux'
+            arch: 'aarch64'
+            is_enabled: ${{ inputs.almalinux-aarch64-enabled }}
+            runner_selection: ${{ inputs.runner_selection-aarch64 }}
+            package_prefix: 'opt-toolchain-'
+            conan_deployer: 'rpm_deployer'
+          - os_name: 'almalinux'
+            arch: 'x86_64'
+            is_enabled: ${{ inputs.almalinux-x86_64-enabled }}
+            runner_selection: ${{ inputs.runner_selection-x86_64 }}
+            package_prefix: 'opt-toolchain-'
+            conan_deployer: 'rpm_deployer'
+          - os_name: 'ubuntu'
+            arch: 'aarch64'
+            is_enabled: ${{ inputs.ubuntu-aarch64-enabled }}
+            runner_selection: ${{ inputs.runner_selection-aarch64 }}
+            package_prefix: 'opt+toolchain-'
+            conan_deployer: 'deb_deployer'
+          - os_name: 'ubuntu'
+            arch: 'x86_64'
+            is_enabled: ${{ inputs.ubuntu-x86_64-enabled }}
+            runner_selection: ${{ inputs.runner_selection-x86_64 }}
+            package_prefix: 'opt+toolchain-'
+            conan_deployer: 'deb_deployer'
+    uses: ./.github/workflows/gcc15-singlePlatform.yml
+    with:
+      is_enabled: ${{ matrix.is_enabled }}
+      runner_selection: ${{ matrix.runner_selection }}
+      conan_local_recipes: ${{ inputs.conan_local_recipes }}
+      conan_local_repo: ${{ inputs.conan_local_repo }}
+      conan_center_proxy: ${{ inputs.conan_center_proxy }}
+      conan_deployer: ${{ matrix.conan_deployer }}
+      toolchain_prefix: ${{ inputs.toolchain_prefix }}
+      package_prefix: ${{ matrix.package_prefix }}
+      os_name: ${{ matrix.os_name }}
+      arch: ${{ matrix.arch }}
