@@ -31,19 +31,52 @@ on:
         options:
           - "http://nexus.homelab/repository/conan-homelab/"
           - "undefined"
+      ubuntu-aarch64-enabled:
+        type: boolean
+        default: false
+      ubuntu-x86_64-enabled:
+        type: boolean
+        default: false
+      almalinux-aarch64-enabled:
+        type: boolean
+        default: false
+      almalinux-x86_64-enabled:
+        type: boolean
+        default: fals
 
 jobs:
   conan_toolchain:
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include:
+          - is_enabled: ${{ inputs.almalinux-aarch64-enabled }}
+            runner_selection: ${{ inputs.runner_selection-aarch64 }}
+            container_image: "nexus.homelab/conan-build-almalinux:aarch64-latest"
+            conan_deployer: 'rpm_deployer'
+          - is_enabled: ${{ inputs.almalinux-x86_64-enabled }}
+            runner_selection: ${{ inputs.runner_selection-x86_64 }}
+            container_image: "nexus.homelab/conan-build-almalinux:x86_64-latest"
+            conan_deployer: 'rpm_deployer'
+          - is_enabled: ${{ inputs.ubuntu-aarch64-enabled }}
+            runner_selection: ${{ inputs.runner_selection-aarch64 }}
+            container_image: "nexus.homelab/conan-build-ubuntu:aarch64-latest"
+            conan_deployer: 'deb_deployer'
+          - is_enabled: ${{ inputs.ubuntu-x86_64-enabled }}
+            runner_selection: ${{ inputs.runner_selection-x86_64 }}
+            container_image: "nexus.homelab/conan-build-ubuntu:x86_64-latest"
+            conan_deployer: 'deb_deployer'
     uses: DaverSomethingSomethingOrg/conan-github-workflows/.github/workflows/conan-toolchain.yml@main
     secrets: inherit
     with:
+      is_enabled: ${{ matrix.is_enabled }}
+      runner_selection: ${{ matrix.runner_selection }}
+      container_image: ${{ matrix.container_image }}
       conan_home: "/CONAN_HOME"
-      runner_selection: 'linux-x86_64'
       component_subdirectory: "${{ inputs.component_subdirectory }}"
       conan_local_recipes: "conan-center-index"
       conan_local_repo: "${{ inputs.conan_local_repo }}"
       toolchain_prefix: "/opt/toolchain"
-      container_image: "nexus.homelab/conan-build-ubuntu:x86_64-latest"
-      is_enabled: true
-      conan_deployer: 'deb_deployer'
+      conan_deployer: ${{ matrix.conan_deployer }}
       upload_packages: false

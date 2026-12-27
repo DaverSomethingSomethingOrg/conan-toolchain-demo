@@ -55,7 +55,6 @@ on:
 #
 jobs:
   conan-base:
-    needs: conan-base
     uses: DaverSomethingSomethingOrg/conan-github-workflows/.github/workflows/docker-singlePlatform.yml@main
     with:
       is_enabled: ${{ inputs.is_enabled }}
