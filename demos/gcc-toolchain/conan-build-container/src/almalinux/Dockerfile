@@ -11,7 +11,7 @@ LABEL org.opencontainers.image.documentation="https://daversomethingsomethingorg
 # Set up a baseline install before proceeding with our customizations
 RUN dnf install -y 'dnf-command(config-manager)' yum-utils \
  && yum-config-manager --enable crb \
- && yum install epel-release \
+ && yum install -y epel-release \
  && yum install -y \
     ca-certificates \
     gnupg2 \
