@@ -48,6 +48,8 @@ jobs:
   docker_image_build:
     name: "docker_image_build: ${{ inputs.image_tag }}"
     if: ${{ inputs.is_enabled }}
+    env:
+      DOTNET_EnableWriteXorExecute: 0
     runs-on: ${{ inputs.runner_selection }}
     container:
       image: ${{ inputs.container_image }}
@@ -69,7 +71,6 @@ jobs:
 
       - name: Login to Docker Registry
         env:
-          DOTNET_EnableWriteXorExecute: 0
           CONTAINER_PASSWORD: "${{ secrets.NEXUS_CI_PASSWORD }}"
         if: ${{ env.CONTAINER_PASSWORD != '' }}
         uses: docker/login-action@v3
