@@ -70,7 +70,7 @@ jobs:
       - name: Login to Docker Registry
         env:
           CONTAINER_PASSWORD: "${{ secrets.NEXUS_CI_PASSWORD }}"
-        if: "${{ env.CONTAINER_PASSWORD != '' }}"
+        if: ${{ env.CONTAINER_PASSWORD != '' }}
         uses: docker/login-action@v3
         with:
           registry: ${{ inputs.NEXUS_REGISTRY }}
