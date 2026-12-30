@@ -53,7 +53,7 @@ jobs:
       image: ${{ inputs.container_image }}
       credentials:
         password: ${{ secrets.NEXUS_CI_PASSWORD }}
-        username: ${{ inputs.NEXUS_CI_USER }}
+        username: ${{ vars.NEXUS_CI_USER }}
 
     steps:
       - name: Checkout Source
