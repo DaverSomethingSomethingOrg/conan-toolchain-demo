@@ -74,7 +74,7 @@ jobs:
         uses: docker/login-action@v3
         with:
           registry: ${{ inputs.NEXUS_REGISTRY }}
-          username: ${{ inputs.NEXUS_CI_USER }}
+          username: ${{ vars.NEXUS_CI_USER }}
           password: ${{ secrets.NEXUS_CI_PASSWORD }}
 
 #      - name: Install Certs, Keys, and Python Requirements File
