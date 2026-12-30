@@ -1,0 +1,47 @@
+######################################################################
+# debug-ARC-ARM-workflow.yml
+#
+# Copyright © 2026 David L. Armstrong
+#
+
+name: Debug ARC ARM container workflow
+
+on:
+  workflow_dispatch:
+    inputs:
+      enable_build_images:
+        type: boolean
+        default: true
+      almalinux-aarch64-enabled:
+        type: boolean
+        default: false
+      container_push:
+        type: boolean
+        default: false
+      runner_selection-aarch64:
+        type: string
+        default: linux-aarch64
+      toolchain_prefix:
+        type: string
+        default: '/opt/toolchain'
+
+jobs:
+  debug-job:
+    uses: DaverSomethingSomethingOrg/conan-github-workflows/.github/workflows/docker-singlePlatform.yml@main
+    with:
+      is_enabled: ${{ inputs.almalinux-aarch64-enabled }}
+      runner_selection: ${{ inputs.runner_selection-aarch64 }}
+      toolchain_prefix: ${{ inputs.toolchain_prefix }}
+      build_target: 'conan-base'
+      image_tag: "nexus.homelab/conan-base-almalinux:aarch64-latest"
+      container_image: "nexus.homelab/conan-docker-build-almalinux:aarch64-latest"
+      docker_context: "demos/gcc-toolchain/conan-build-container/src/almalinux"
+      package_prefix: 'opt-toolchain-'
+      container_registry: ${{ vars.NEXUS_REGISTRY }}
+      container_username: ${{ vars.NEXUS_CI_USER }}
+      container_push: ${{ inputs.container_push }}
+      python_requirements: "demos/gcc-toolchain/conan-build-container/src/requirements.txt"
+    secrets:
+      container_password: ${{ secrets.NEXUS_CI_PASSWORD }}
+      install_keyring: ${{ secrets.NEXUS_APT_KEYRING }}
+      install_ca: ${{ secrets.NEXUS_INTERNAL_CA }}
