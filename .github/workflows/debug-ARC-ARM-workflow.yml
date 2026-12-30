@@ -77,23 +77,23 @@ jobs:
           username: ${{ vars.NEXUS_CI_USER }}
           password: ${{ secrets.NEXUS_CI_PASSWORD }}
 
-#      - name: Install Certs, Keys, and Python Requirements File
+      - name: Install Certs, Keys, and Python Requirements File
 #        env:
 #          INSTALL_KEYRING: "${{ secrets.NEXUS_APT_KEYRING }}"
 #          INSTALL_CA: "${{ secrets.NEXUS_INTERNAL_CA }}"
-#        run: |
-#          context_dir="."
-#          if [ -n "${{ inputs.docker_context }}" ]; then
-#              context_dir="${{ inputs.docker_context }}"
-#          fi
-#
-#          mkdir -p "${context_dir}/keys"
-#          echo "${INSTALL_KEYRING}" | base64 --decode > "${context_dir}/keys/internal-keyring.gpg"
-#          echo "${INSTALL_CA}" > "${context_dir}/keys/InternalCA.crt"
-#
-#          if [ -n "${{ inputs.python_requirements }}" ]; then
-#            cp -p "${{ inputs.python_requirements }}" "${context_dir}/python-requirements.txt"
-#          fi
+        run: |
+          context_dir="."
+          if [ -n "${{ inputs.docker_context }}" ]; then
+              context_dir="${{ inputs.docker_context }}"
+          fi
+
+          mkdir -p "${context_dir}/keys"
+          echo "${INSTALL_KEYRING}" | base64 --decode > "${context_dir}/keys/internal-keyring.gpg"
+          echo "${INSTALL_CA}" > "${context_dir}/keys/InternalCA.crt"
+
+          if [ -n "${{ inputs.python_requirements }}" ]; then
+            cp -p "${{ inputs.python_requirements }}" "${context_dir}/python-requirements.txt"
+          fi
 
       - name: Build Docker image
         uses: docker/build-push-action@v6
