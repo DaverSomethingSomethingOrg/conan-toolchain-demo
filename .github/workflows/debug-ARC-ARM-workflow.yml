@@ -9,39 +9,105 @@ name: Debug ARC ARM container workflow
 on:
   workflow_dispatch:
     inputs:
-      enable_build_images:
-        type: boolean
-        default: true
-      almalinux-aarch64-enabled:
+      is_enabled:
         type: boolean
         default: false
       container_push:
         type: boolean
         default: false
-      runner_selection-aarch64:
+      runner_selection:
         type: string
         default: linux-aarch64
       toolchain_prefix:
         type: string
         default: '/opt/toolchain'
+      container_image:
+        type: string
+        default: "nexus.homelab/conan-docker-build-almalinux:aarch64-latest"
+      package_prefix:
+        type: string
+        default: 'opt-toolchain-'
+      build_target:
+        type: string
+        default: 'conan-base'
+      image_tag:
+        type: string
+        default: "nexus.homelab/conan-base-almalinux:aarch64-latest"
+      docker_context:
+        type: string
+        default: "demos/gcc-toolchain/conan-build-container/src/almalinux"
+      dockerfile:
+        type: string
+        required: false
+      python_requirements:
+        type: string
+        required: false
+        default: "demos/gcc-toolchain/conan-build-container/src/requirements.txt"
 
 jobs:
-  debug-job:
-    uses: DaverSomethingSomethingOrg/conan-github-workflows/.github/workflows/docker-singlePlatform.yml@main
-    with:
-      is_enabled: ${{ inputs.almalinux-aarch64-enabled }}
-      runner_selection: ${{ inputs.runner_selection-aarch64 }}
-      toolchain_prefix: ${{ inputs.toolchain_prefix }}
-      build_target: 'conan-base'
-      image_tag: "nexus.homelab/conan-base-almalinux:aarch64-latest"
-      container_image: "nexus.homelab/conan-docker-build-almalinux:aarch64-latest"
-      docker_context: "demos/gcc-toolchain/conan-build-container/src/almalinux"
-      package_prefix: 'opt-toolchain-'
-      container_registry: ${{ vars.NEXUS_REGISTRY }}
-      container_username: ${{ vars.NEXUS_CI_USER }}
-      container_push: ${{ inputs.container_push }}
-      python_requirements: "demos/gcc-toolchain/conan-build-container/src/requirements.txt"
-    secrets:
-      container_password: ${{ secrets.NEXUS_CI_PASSWORD }}
-      install_keyring: ${{ secrets.NEXUS_APT_KEYRING }}
-      install_ca: ${{ secrets.NEXUS_INTERNAL_CA }}
+  docker_image_build:
+    name: "docker_image_build: ${{ inputs.image_tag }}"
+    if: ${{ inputs.is_enabled }}
+    runs-on: ${{ inputs.runner_selection }}
+    container:
+      image: ${{ inputs.container_image }}
+      credentials:
+        password: ${{ secrets.NEXUS_CI_PASSWORD }}
+        username: ${{ inputs.NEXUS_CI_USER }}
+
+    steps:
+      - name: Checkout Source
+        uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+        with:
+          driver: remote
+          endpoint: tcp://localhost:1234
+
+      - name: Login to Docker Registry
+        env:
+          CONTAINER_PASSWORD: "${{ secrets.NEXUS_CI_PASSWORD }}"
+        if: "${{ env.CONTAINER_PASSWORD != '' }}"
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ inputs.NEXUS_REGISTRY }}
+          username: ${{ inputs.NEXUS_CI_USER }}
+          password: ${{ secrets.NEXUS_CI_PASSWORD }}
+
+      - name: Install Certs, Keys, and Python Requirements File
+        env:
+          INSTALL_KEYRING: "${{ secrets.NEXUS_APT_KEYRING }}"
+          INSTALL_CA: "${{ secrets.NEXUS_INTERNAL_CA }}"
+        run: |
+          context_dir="."
+          if [ -n "${{ inputs.docker_context }}" ]; then
+              context_dir="${{ inputs.docker_context }}"
+          fi
+
+          mkdir -p "${context_dir}/keys"
+          echo "${INSTALL_KEYRING}" | base64 --decode > "${context_dir}/keys/internal-keyring.gpg"
+          echo "${INSTALL_CA}" > "${context_dir}/keys/InternalCA.crt"
+
+          if [ -n "${{ inputs.python_requirements }}" ]; then
+            cp -p "${{ inputs.python_requirements }}" "${context_dir}/python-requirements.txt"
+          fi
+
+      - name: Build Docker image
+        uses: docker/build-push-action@v6
+        env:
+          GH_TOKEN: "${{ secrets.GH_TOKEN }}"
+        with:
+          push: ${{ inputs.container_push && secrets.NEXUS_CI_PASSWORD != '' }}
+          tags: ${{ inputs.image_tag }}
+          # annotations: ${{ steps.meta.outputs.annotations }}
+          context: ${{ inputs.docker_context }}
+          file: ${{ inputs.dockerfile }}
+          target: ${{ inputs.build_target }}
+          build-args: |
+            PKG_PREFIX=${{ inputs.package_prefix }}
+            TOOLCHAIN_PREFIX=${{ inputs.toolchain_prefix }}
+          secret-envs: |
+            gh_token=GH_TOKEN
