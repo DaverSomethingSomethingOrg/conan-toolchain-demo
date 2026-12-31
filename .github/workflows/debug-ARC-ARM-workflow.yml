@@ -83,8 +83,6 @@ jobs:
         env:
           INSTALL_KEYRING: ${{ secrets.NEXUS_APT_KEYRING }}
           INSTALL_CA: ${{ secrets.NEXUS_INTERNAL_CA }}
-#          INSTALL_CA: foo
-#          INSTALL_KEYRING: bar
         run: |
           context_dir="."
           if [ -n "${{ inputs.docker_context }}" ]; then
