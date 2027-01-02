@@ -10,30 +10,39 @@ on:
   workflow_dispatch:
     inputs:
       enable_build_images:
+        description: 'Enable Build Image builds'
         type: boolean
         default: true
       almalinux-aarch64-enabled:
+        description: 'Enable AlmaLinux aarch64 Build'
         type: boolean
         default: false
       almalinux-x86_64-enabled:
+        description: 'Enable AlmaLinux x86_64 Build'
         type: boolean
         default: false
       ubuntu-aarch64-enabled:
+        description: 'Enable Ubuntu aarch64 Build'
         type: boolean
         default: false
       ubuntu-x86_64-enabled:
+        description: 'Enable Ubuntu x86_64 Build'
         type: boolean
         default: false
       container_push:
+        description: 'Push Container Images'
         type: boolean
         default: false
       runner_selection-aarch64:
+        description: 'Runner Label for aarch64'
         type: string
         default: linux-aarch64
       runner_selection-x86_64:
+        description: 'Runner Label for x86_64'
         type: string
         default: linux-x86_64
       toolchain_prefix:
+        description: 'Toolchain Install Prefix'
         type: string
         default: '/opt/toolchain'
   workflow_call:
